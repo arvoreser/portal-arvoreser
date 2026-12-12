@@ -81,6 +81,7 @@ function processarDadosRecebidos(dados) {
   DATA.reavaliacao2MesRows = reavaliacao2Mes;
   DATA.reavaliacao3MesRows = reavaliacao3Mes;
   DATA.reavaliacao4MesRows = reavaliacao4Mes;
+  DATA.reavaliacao5MesRows = Array.isArray(dados.reavaliacao5Mes) ? dados.reavaliacao5Mes : [];
   DATA.obsRows = observacoes;
 
   const avalById = {};
