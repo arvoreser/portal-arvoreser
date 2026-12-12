@@ -1,6 +1,6 @@
 // Painel temático: nove gráficos, quatro avaliações, sem alterar fichas individuais.
 (function(){
-const P=['Inicial','1º mês','2º mês','3º mês','4º mês'],C=['#FF4604','#17FA03','#0057FF','#A100FF','#FF8200'];
+const P=['Inicial','1º mês','2º mês','3º mês','4º mês','5º mês'],C=['#FF4604','#17FA03','#0057FF','#A100FF','#FF8200','#008C95'];
 const str=v=>String(v??'').trim(),norm=v=>str(v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const yes=v=>norm(v)==='sim'||norm(v).startsWith('sim ');
 const score=v=>{const s=str(v).replace(',','.');if(!/^\d+(\.\d+)?$/.test(s))return null;const n=Number(s);return n>=0&&n<=10?n:null};
@@ -14,7 +14,7 @@ const escape=v=>typeof window.esc==='function'?window.esc(v):str(v).replace(/[&<
 function data(){
 const a=(DATA.records||[]).filter(r=>str(r.id)).map(r=>({id:str(r.id),nome:str(r.nome),setor:str(r.setor),pain:str(r.tem_dor)?yes(r.tem_dor):null,score:score(r.nota_dor),sleep:sleep(r.sono),stress:stress(r.estresse),interference:interference(r.interfere),regions:regions(r.regiao)}));
 const periods=[a];
-for(let i=1;i<=4;i++){const map=new Map();(DATA['reavaliacao'+i+'MesRows']||[]).forEach(r=>{if(str(r.ID))map.set(str(r.ID),r)});
+for(let i=1;i<P.length;i++){const map=new Map();(DATA['reavaliacao'+i+'MesRows']||[]).forEach(r=>{if(str(r.ID))map.set(str(r.ID),r)});
 periods.push([...map.values()].map(r=>({id:str(r.ID),nome:str(r['Nome completo']),setor:str(r.Setor),pain:str(r['Resposta original sobre dor'])?yes(r['Resposta original sobre dor']):null,score:score(r['Nota da dor']),sleep:sleep(r.Sono),stress:stress(r.Estresse),interference:interference(r['Interfere no trabalho?']),regions:regions(r['Região da dor']),gl:gl(r['Exercicio de GL melhorou suas dores?']),reason:str(r['Motivo do Estresse']),interest:category(r['Você gostaria de ser atendido?'],{'sim':0,'nao':1})})))}
 return periods;
 }
@@ -114,12 +114,12 @@ function cartoesRegioes(periods){
  const names=[...new Set(valid.flatMap(rows=>rows.flatMap(r=>r.regions)))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
  const values=names.map(name=>valid.map(rows=>{const people=rows.filter(r=>r.regions.includes(name));return {n:people.length,base:rows.length,pct:rows.length?100*people.length/rows.length:null,people}}));
  const pointColor=C;
- panel.innerHTML='<p class="tema-viz-descricao">Cada cartão acompanha uma região corporal nas cinco avaliações. Os percentuais consideram os respondentes que relataram dor.</p><div class="tema-reg-grid">'+names.map((name,i)=>{
- const v=values[i],known=v.map((p,j)=>p.pct===null?null:{x:12+j*65,y:65-p.pct*.55}).filter(Boolean);
+ panel.innerHTML='<p class="tema-viz-descricao">Cada cartão acompanha uma região corporal nas seis avaliações. Os percentuais consideram os respondentes que relataram dor.</p><div class="tema-reg-grid">'+names.map((name,i)=>{
+ const v=values[i],known=v.map((p,j)=>p.pct===null?null:{x:12+j*52,y:65-p.pct*.55}).filter(Boolean);
  const poly=known.length>1?'<polyline points="'+known.map(p=>p.x+','+p.y).join(' ')+'" fill="none" stroke="#187900" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>':'';
  const last=P.map((_,i)=>i).reverse().find(j=>v[j].pct!==null),first=P.map((_,i)=>i).find(j=>v[j].pct!==null);
  const delta=last!==undefined&&first!==undefined?v[last].pct-v[first].pct:null;
- return '<article class="tema-reg-card"><div class="tema-reg-top"><strong>'+escape(name)+'</strong><span class="tema-reg-current">'+(last===undefined?'Sem dados':Math.round(v[last].pct)+'%')+'</span></div><div class="tema-reg-meta">'+(delta===null?'Sem comparação':(delta>0?'+':'')+delta.toFixed(1).replace('.',',')+' p.p. · '+P[first]+' a '+P[last])+'</div><svg viewBox="0 0 286 80" class="tema-reg-spark" aria-label="Evolução de '+escape(name)+'"><line x1="8" x2="274" y1="65" y2="65" stroke="#e4ece5"/>'+poly+v.map((p,j)=>p.pct===null?'':'<circle cx="'+(12+j*65)+'" cy="'+(65-p.pct*.55)+'" r="5.5" fill="'+pointColor[j]+'" stroke="white" stroke-width="1.5"/>').join('')+'</svg><div class="tema-reg-periodos">'+v.map((p,j)=>'<button type="button" data-r="'+i+'" data-p="'+j+'" '+(p.pct===null?'disabled':'')+'><span style="background:'+C[j]+'"></span>'+P[j]+'<b>'+(p.pct===null?'—':Math.round(p.pct)+'%')+'</b><small>N='+p.base+'</small></button>').join('')+'</div></article>';
+ return '<article class="tema-reg-card"><div class="tema-reg-top"><strong>'+escape(name)+'</strong><span class="tema-reg-current">'+(last===undefined?'Sem dados':Math.round(v[last].pct)+'%')+'</span></div><div class="tema-reg-meta">'+(delta===null?'Sem comparação':(delta>0?'+':'')+delta.toFixed(1).replace('.',',')+' p.p. · '+P[first]+' a '+P[last])+'</div><svg viewBox="0 0 286 80" class="tema-reg-spark" aria-label="Evolução de '+escape(name)+'"><line x1="8" x2="274" y1="65" y2="65" stroke="#e4ece5"/>'+poly+v.map((p,j)=>p.pct===null?'':'<circle cx="'+(12+j*52)+'" cy="'+(65-p.pct*.55)+'" r="5.5" fill="'+pointColor[j]+'" stroke="white" stroke-width="1.5"/>').join('')+'</svg><div class="tema-reg-periodos">'+v.map((p,j)=>'<button type="button" data-r="'+i+'" data-p="'+j+'" '+(p.pct===null?'disabled':'')+'><span style="background:'+C[j]+'"></span>'+P[j]+'<b>'+(p.pct===null?'—':Math.round(p.pct)+'%')+'</b><small>N='+p.base+'</small></button>').join('')+'</div></article>';
  }).join('')+'</div><p class="tema-viz-nota">Clique em um período para consultar os colaboradores com dor naquela região. Mudanças em pontos percentuais não são necessariamente mudanças individuais.</p>';
  panel.querySelectorAll('.tema-reg-periodos button').forEach(b=>b.addEventListener('click',()=>{const i=Number(b.dataset.r),j=Number(b.dataset.p);details(P[j]+' · dor em '+names[i],values[i][j].people)}));
  note('evRegNota',valid.map((r,i)=>P[i]+': '+r.length+' respondentes com dor').join(' • '));
@@ -133,7 +133,7 @@ const grid=dash.querySelector('.dashboard-grid');grid?.insertAdjacentElement('af
 const sector=document.getElementById('setorChart')?.closest('.dashboard-chart-section');if(sector){sector.style.gridColumn='auto';document.getElementById('temaQueixas').appendChild(sector)}
 const executive=grid?.querySelector('.dashboard-evolution-section');if(executive){root.insertAdjacentElement('beforebegin',executive);executive.style.margin='20px 0'}
 if(grid&&!grid.querySelector('.section'))grid.style.display='none';
-const css=document.createElement('style');css.textContent='#temaGrupos{display:grid;gap:25px;margin-top:22px}.tema-grupo{border-top:2px solid #dbead7;padding-top:16px}.tema-grupo>h2{color:#064001;font-size:20px;margin:0 0 16px}.tema-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}.tema-grid>.section{min-width:0;margin:0!important;grid-column:auto!important}.tema-grid .evolucao-dor-metricas{grid-template-columns:repeat(5,minmax(0,1fr))!important}.tema-status{border:1px solid #e2eddf;background:#f8fbf6;border-radius:12px;padding:12px;display:flex;flex-direction:column}.tema-status strong{font-size:24px;color:#064001}.tema-status span{font-size:11px;color:#667085}@media(max-width:1100px){.tema-grid{grid-template-columns:1fr}}@media(max-width:600px){.tema-grupo>h2{font-size:17px}.tema-grid .evolucao-dor-status,.tema-grid .evolucao-sono-status,.tema-grid .evolucao-estresse-status,.tema-grid .evolucao-interferencia-status{grid-template-columns:repeat(3,minmax(0,1fr))}.tema-status{padding:8px}.tema-status strong{font-size:19px}}';document.head.appendChild(css);
+const css=document.createElement('style');css.textContent='#temaGrupos{display:grid;gap:25px;margin-top:22px}.tema-grupo{border-top:2px solid #dbead7;padding-top:16px}.tema-grupo>h2{color:#064001;font-size:20px;margin:0 0 16px}.tema-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}.tema-grid>.section{min-width:0;margin:0!important;grid-column:auto!important}.tema-grid .evolucao-dor-metricas{grid-template-columns:repeat(6,minmax(0,1fr))!important}.tema-status{border:1px solid #e2eddf;background:#f8fbf6;border-radius:12px;padding:12px;display:flex;flex-direction:column}.tema-status strong{font-size:24px;color:#064001}.tema-status span{font-size:11px;color:#667085}@media(max-width:1100px){.tema-grid{grid-template-columns:1fr}}@media(max-width:600px){.tema-grupo>h2{font-size:17px}.tema-grid .evolucao-dor-status,.tema-grid .evolucao-sono-status,.tema-grid .evolucao-estresse-status,.tema-grid .evolucao-interferencia-status{grid-template-columns:repeat(3,minmax(0,1fr))}.tema-status{padding:8px}.tema-status strong{font-size:19px}}';document.head.appendChild(css);
 }
 // Cartões compactos: cinco períodos na mesma linha em telas de computador.
 (function(){
@@ -141,7 +141,7 @@ const css=document.createElement('style');css.textContent='#temaGrupos{display:g
  const style=document.createElement('style');style.id=id;
  style.textContent=`
  #evolucaoDorSection .evolucao-dor-metricas,
- .tema-grid #evolucaoDorSection .evolucao-dor-metricas{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:7px!important}
+ .tema-grid #evolucaoDorSection .evolucao-dor-metricas{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:7px!important}
  #evolucaoDorSection .evolucao-dor-metrica{min-width:0!important;padding:8px 9px!important;border-radius:11px!important}
  #evolucaoDorSection .evolucao-dor-metrica .k{font-size:10px!important;line-height:1.25!important;margin-bottom:3px!important;white-space:nowrap}
  #evolucaoDorSection .evolucao-dor-metrica .v{font-size:19px!important;line-height:1.2!important;margin:3px 0!important;white-space:nowrap}
@@ -175,35 +175,24 @@ function organizarCartoes(){
  root.querySelectorAll('canvas').forEach(canvas=>{const chart=Chart.getChart(canvas);if(chart)chart.resize()});
 }
 
-function resumoDoisUltimosMeses(){
+function resumoDoisUltimosMeses(periods){
  const ids=['comDorMetric','mediaDorMetric','prioritariosMetric'];
- ids.forEach(id=>{
-  const el=document.getElementById(id);if(!el||el.dataset.resumoCompacto==='true')return;
-  const spans=[...el.querySelectorAll('span[title],span[data-third-month]')];
-  const vals=spans.map(x=>str(x.textContent));
-  if(vals.length<4)return;
-  vals[4]=el.dataset.mes4Valor||'—';
-  const rows=P.map((p,i)=>'<div class="tema-resumo-tooltip-row"><span style="color:'+C[i]+'">'+escape(p)+'</span><strong>'+escape(vals[i])+'</strong></div>').join('');
-  el.dataset.resumoCompacto='true';
-  el.innerHTML='<span class="tema-resumo-hover" tabindex="0" aria-label="2º mês: '+escape(vals[3])+'. 4º mês: '+escape(vals[4])+'. Passe o mouse ou selecione para ver as cinco avaliações."><span class="tema-resumo-values"><span style="color:'+C[3]+'">'+escape(vals[3])+'</span><span class="tema-resumo-sep">/</span><span style="color:'+C[4]+'">'+escape(vals[4])+'</span></span><span class="tema-resumo-tooltip" role="tooltip"><span class="tema-resumo-tooltip-title">Histórico completo</span>'+rows+'</span></span>';
- });
+ const metrics=periods.map(rows=>{const valid=rows.filter(r=>r.score!==null),sint=rows.filter(r=>r.pain===true),notes=sint.filter(r=>r.score!==null&&r.score>0);return [rows.some(r=>r.pain!==null)?String(sint.length):'—',notes.length?(notes.reduce((s,r)=>s+r.score,0)/notes.length).toFixed(1).replace('.',','):'—',valid.length?String(valid.filter(r=>r.score>=7).length):'—']});
+ ids.forEach((id,k)=>{const el=document.getElementById(id);if(!el)return;const vals=metrics.map(m=>m[k]);const last=P.length-1,prior=last-1;const rows=P.map((p,i)=>'<div class="tema-resumo-tooltip-row"><span style="color:'+C[i]+'">'+escape(p)+'</span><strong>'+escape(vals[i])+'</strong></div>').join('');
+ el.innerHTML='<span class="tema-resumo-hover" tabindex="0" aria-label="'+escape(P[prior]+': '+vals[prior]+'; '+P[last]+': '+vals[last])+'"><span class="tema-resumo-values"><span style="color:'+C[prior]+'">'+escape(vals[prior])+'</span><span class="tema-resumo-sep">/</span><span style="color:'+C[last]+'">'+escape(vals[last])+'</span></span><span class="tema-resumo-tooltip" role="tooltip"><span class="tema-resumo-tooltip-title">Histórico completo</span>'+rows+'</span></span>';});
 }
-
 window.renderGraficosTematicos=function(){
 const periods=data();layout();
-const r4=periods[4]||[];const valid4=r4.filter(r=>r.score!==null),sint4=r4.filter(r=>r.pain===true),sintScore4=sint4.filter(r=>r.score!==null&&r.score>0);
-const metricas4={comDorMetric:r4.some(r=>r.pain!==null)?String(sint4.length):'—',mediaDorMetric:sintScore4.length?(sintScore4.reduce((s,r)=>s+r.score,0)/sintScore4.length).toFixed(1).replace('.',','):'—',prioritariosMetric:valid4.length?String(valid4.filter(r=>r.score>=7).length):'—'};
-Object.entries(metricas4).forEach(([id,value])=>{const el=document.getElementById(id);if(el)el.dataset.mes4Valor=value});
 const mean=periods.map(r=>{const a=eligible(r,x=>x.score);return a.length?a.reduce((s,x)=>s+x.score,0)/a.length:null});
 draw('evolucaoDorChart','line',P,[{label:'Média da dor',data:mean,borderColor:'#187900',pointBackgroundColor:C,pointBorderColor:C,pointRadius:7,borderWidth:3,tension:.25,spanGaps:false}],{scales:{y:{min:0,max:10},x:{grid:{display:false}}},plugins:{legend:{display:false}}},x=>details(P[x.index]+' • notas de dor válidas',eligible(periods[x.index],r=>r.score)));
 height('evolucaoDorChart',300);
-const cards=document.querySelector('#evolucaoDorSection .evolucao-dor-metricas');if(cards){cards.innerHTML=P.map((p,i)=>{const total=periods[i].filter(r=>r.id).length,validos=eligible(periods[i],r=>r.score).length;return '<div class="evolucao-dor-metrica"><div class="k">'+p+'</div><div class="v" style="color:'+C[i]+'">'+(mean[i]===null?'—':mean[i].toFixed(1).replace('.',',')+'/10')+'</div><div class="k">Respondentes: '+total+'</div><div class="k">Notas válidas: '+validos+'</div></div>'}).join('');cards.style.setProperty('grid-template-columns','repeat(5,minmax(0,1fr))','important');cards.style.setProperty('gap','6px','important');cards.querySelectorAll('.evolucao-dor-metrica').forEach(card=>{card.style.setProperty('min-width','0','important');card.style.setProperty('padding','7px 8px','important');card.style.setProperty('border-radius','10px','important');card.querySelectorAll('.k').forEach(label=>{label.style.setProperty('font-size','10px','important');label.style.setProperty('white-space','nowrap','important')});const val=card.querySelector('.v');if(val)val.style.setProperty('font-size','18px','important')});}
+const cards=document.querySelector('#evolucaoDorSection .evolucao-dor-metricas');if(cards){cards.innerHTML=P.map((p,i)=>{const total=periods[i].filter(r=>r.id).length,validos=eligible(periods[i],r=>r.score).length;return '<div class="evolucao-dor-metrica"><div class="k">'+p+'</div><div class="v" style="color:'+C[i]+'">'+(mean[i]===null?'—':mean[i].toFixed(1).replace('.',',')+'/10')+'</div><div class="k">Respondentes: '+total+'</div><div class="k">Notas válidas: '+validos+'</div></div>'}).join('');cards.style.setProperty('grid-template-columns','repeat(6,minmax(0,1fr))','important');cards.style.setProperty('gap','6px','important');cards.querySelectorAll('.evolucao-dor-metrica').forEach(card=>{card.style.setProperty('min-width','0','important');card.style.setProperty('padding','7px 8px','important');card.style.setProperty('border-radius','10px','important');card.querySelectorAll('.k').forEach(label=>{label.style.setProperty('font-size','10px','important');label.style.setProperty('white-space','nowrap','important')});const val=card.querySelector('.v');if(val)val.style.setProperty('font-size','18px','important')});}
 status('evolucaoDorStatus',periods,r=>r.score,-1);note('evolucaoDorCobertura','Média das notas válidas, incluindo 0/10');note('evolucaoDorNota',coverage(periods,r=>r.score)+'. Amostras podem variar entre períodos.');
 stack('evolucaoSonoChart',periods,r=>r.sleep,['Muito ruim','Ruim','Regular','Boa','Excelente'],['#D94835','#F29A38','#F4CF54','#60B987','#187900'],'evolucaoSonoCobertura');status('evolucaoSonoStatus',periods,r=>r.sleep,1);
 stack('evolucaoEstresseChart',periods,r=>r.stress,['Muito baixo','Baixo','Moderado','Alto','Muito alto'],['#187900','#63C56C','#F1CB54','#FF8200','#E54836'],'evolucaoEstresseCobertura');status('evolucaoEstresseStatus',periods,r=>r.stress,-1);
 lines('evolucaoInterferenciaChart',periods,r=>r.interference,['Nunca','Às vezes','Frequentemente','Sempre'],['#187900','#8ED46A','#FF9A36','#F04438'],'evolucaoInterferenciaCobertura');status('evolucaoInterferenciaStatus',periods,r=>r.interference,-1);
 lines('evGLChart',periods,r=>r.gl,['Sim','Não muito','Não'],['#187900','#FF8200','#E54836'],'evGLCobertura',1);
-const latest=[4,3,2,1].find(i=>eligible(periods[i],r=>r.gl).length);const glCards=document.getElementById('evGLCards');if(glCards)glCards.innerHTML=latest?['Sim','Não muito','Não'].map((l,k)=>'<div class="ev-gl-card"><span class="numero">'+periods[latest].filter(r=>r.gl===k).length+'</span><span class="rotulo">'+P[latest]+' · '+l+'</span></div>').join(''):'';
+const latest=[5,4,3,2,1].find(i=>eligible(periods[i],r=>r.gl).length);const glCards=document.getElementById('evGLCards');if(glCards)glCards.innerHTML=latest?['Sim','Não muito','Não'].map((l,k)=>'<div class="ev-gl-card"><span class="numero">'+periods[latest].filter(r=>r.gl===k).length+'</span><span class="rotulo">'+P[latest]+' · '+l+'</span></div>').join(''):'';
 cartoesRegioes(periods);
 mapaSetores(periods);
 const sec=document.getElementById('setorChart')?.closest('.section');if(sec){const h=sec.querySelector('h3');if(h)h.textContent='Evolução da dor por setor';const hint=sec.querySelector('.click-hint');if(hint)hint.textContent='Percentual com dor dentro de cada setor, por período. Clique para consultar nomes.'}
@@ -224,11 +213,11 @@ draw('motivosEstresseSectionChart','bar',reasonLabels,reasonDatasets,{
 });
 height('motivosEstresseSectionChart',Math.max(300,reasonLabels.length*55+90));const reasonSection=document.getElementById('motivosEstresseSection');if(reasonSection){const p=reasonSection.querySelector('.third-content p');if(p)p.textContent='Somente períodos em que houve respostas válidas. Campos vazios não significam ausência de estresse.'}
 stack('interesseAtendimentoSectionChart',periods,r=>r.interest,['Sim','Não'],['#17FA03','#FF8200'],'');
-const interest=periods.map(r=>eligible(r,x=>x.interest)),last=[4,3,2,1].find(i=>interest[i].length);
+const interest=periods.map(r=>eligible(r,x=>x.interest)),last=[5,4,3,2,1].find(i=>interest[i].length);
 const area=document.getElementById('interesseAtendimentoSection');if(area){let badge=area.querySelector('.tema-interesse');if(!badge){badge=document.createElement('p');badge.className='tema-interesse';area.querySelector('h3')?.after(badge)}badge.textContent=last?'Último período com respostas: '+P[last]+' · '+interest[last].filter(r=>r.interest===0).length+' interessados entre '+interest[last].length+' respostas válidas.':'Sem respostas válidas.'}
-document.querySelectorAll('.evolucao-dor-sub,.evolucao-sono-sub,.evolucao-estresse-sub,.evolucao-interferencia-sub,.ev-gl-sub,.ev-reg-sub').forEach(el=>el.textContent='Comparação entre avaliações disponíveis, incluindo o 4º mês quando houver respostas.');
+document.querySelectorAll('.evolucao-dor-sub,.evolucao-sono-sub,.evolucao-estresse-sub,.evolucao-interferencia-sub,.ev-gl-sub,.ev-reg-sub').forEach(el=>el.textContent='Comparação entre avaliações disponíveis, incluindo o 5º mês quando houver respostas.');
 organizarCartoes();
 document.querySelectorAll('[id$="Cobertura"]').forEach(el=>{el.textContent='';el.style.display='none'});
-resumoDoisUltimosMeses();
+resumoDoisUltimosMeses(periods);
 };
 })();
